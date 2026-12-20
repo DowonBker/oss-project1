@@ -49,6 +49,8 @@ class Game:
         self.high_score = load_high_score()
         self.running = True
         self.on_title = True  # True 면 시작 화면, SPACE 를 누르면 False 가 되며 게임 시작
+        self.shoot_cooldown_ms = 180
+        self.last_shot_ms = 0
         self.reset()
 
     def reset(self):
@@ -61,6 +63,8 @@ class Game:
         self.score = 0
         self.lives = START_LIVES
         self.game_over = False
+        self.last_shot_ms = 0
+
 
     # ---------------- 입력 ----------------
     def handle_events(self):
@@ -107,6 +111,18 @@ class Game:
         self.player.update(pygame.key.get_pressed())
         self.bullets.update()
         self.enemies.update()
+
+        keys = pygame.key.get_pressed()
+        self.player.update(keys)
+
+        now = pygame.time.get_ticks()
+        if keys[pygame.K_SPACE] and now - self.last_shot_ms >= self.shoot_cooldown_ms:
+            bullet = self.player.shoot()
+            self.bullets.add(bullet)
+            self.all_sprites.add(bullet)
+            self.last_shot_ms = now
+
+
 
         # TODO(F3): 총알과 적이 부딪히면 둘 다 없애고, 맞힌 적 하나당 SCORE_PER_ENEMY 점을 더할 것.
         # 총알과 적의 충돌을 검사하고 충돌한 스프라이트를 제거한다.
