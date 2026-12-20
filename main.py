@@ -178,6 +178,7 @@ class Game:
         if self.paused:
             self.screen.blit(self.dark_shade, (0, 0))
             self.draw_text("PAUSED", self.big_font, YELLOW, center=(WIDTH // 2, HEIGHT // 2))
+            self.draw_text("Press P to resume", self.font, WHITE, center=(WIDTH // 2, HEIGHT // 2 + 60))
         pygame.display.flip()
 
     def draw_title(self):
