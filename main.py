@@ -125,7 +125,7 @@ class Game:
         )
         # 무적 중에 부딪힌 적은 사라지지만 생명은 줄지 않는다.
         if hit_enemies and not self.player.invincible:
-            self.lives -= len(hit_enemies)
+            self.lives -= 1
             self.player.start_invincible()
 
         # 화면 아래로 지나간 적은 없앨 것.
