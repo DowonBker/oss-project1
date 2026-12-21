@@ -30,6 +30,8 @@ CLOUDS_SPEED = 2
 
 # 플레이어
 PLAYER_SPEED = 6
+INVINCIBLE_MS = 2000  # 피격 후 무적 시간 (밀리초)
+BLINK_MS = 100        # 무적 중 깜빡이는 간격 (밀리초)
 
 # 총알
 BULLET_SPEED = 10
