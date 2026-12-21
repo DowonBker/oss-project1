@@ -8,7 +8,8 @@ from settings import (
     ASSET_DIR, WIDTH, HEIGHT,
     PLAYER_FRAME, BULLET_FRAME, ENEMY_FRAMES,
     BACKGROUND_IMAGE, CLOUDS_IMAGE, BACKGROUND_SCALE, BACKGROUND_SPEED, CLOUDS_SPEED,
-    PLAYER_SPEED, BULLET_SPEED, ENEMY_SPEED_MIN, ENEMY_SPEED_MAX, HUD_HEIGHT
+    PLAYER_SPEED, BULLET_SPEED, ENEMY_SPEED_MIN, ENEMY_SPEED_MAX, HUD_HEIGHT,
+    FPS, INVINCIBLE_MS, BLINK_MS,
 )
 
 _image_cache = {}
@@ -56,10 +57,22 @@ class Player(pygame.sprite.Sprite):
 
     def __init__(self):
         super().__init__()
-        self.image = load_frame(*PLAYER_FRAME)
+        self.normal_image = load_frame(*PLAYER_FRAME)
+        self.blank_image = pygame.Surface(self.normal_image.get_size(), pygame.SRCALPHA)  # 깜빡일 때 보이는 빈 그림
+        self.image = self.normal_image
         self.rect = self.image.get_rect(midbottom=(WIDTH // 2, HEIGHT - 10))
+        # 시간 대신 프레임 수로 센다. update() 가 불릴 때만 줄어들어 일시정지 중에는 무적 시간도 흐르지 않는다.
+        self.invincible_frames = 0
 
-    
+    @property
+    def invincible(self):
+        """무적 상태이면 True."""
+        return self.invincible_frames > 0
+
+    def start_invincible(self):
+        """피격 후 INVINCIBLE_MS 동안 무적 상태가 된다."""
+        self.invincible_frames = INVINCIBLE_MS * FPS // 1000
+
     def update(self, keys):
         """매 프레임 한 번 불린다. keys 는 pygame.key.get_pressed() 의 결과."""
         if keys[pygame.K_LEFT] or keys[pygame.K_a]:
@@ -76,6 +89,15 @@ class Player(pygame.sprite.Sprite):
         self.rect.right = min(self.rect.right, WIDTH)
         self.rect.top = max(self.rect.top, HUD_HEIGHT)  # HUD 영역 위쪽으로 올라가지 않도록 제한
         self.rect.bottom = min(self.rect.bottom, HEIGHT)
+
+        # 무적 중에는 BLINK_MS 마다 그림과 빈 그림을 번갈아 보여 깜빡이게 한다.
+        if self.invincible:
+            self.invincible_frames -= 1
+            blink_frames = max(1, BLINK_MS * FPS // 1000)
+            visible = (self.invincible_frames // blink_frames) % 2 == 0
+            self.image = self.normal_image if visible else self.blank_image
+        else:
+            self.image = self.normal_image
 
     def shoot(self):
         """플레이어 위쪽 가운데에서 출발하는 총알 하나를 만들어 돌려준다."""
