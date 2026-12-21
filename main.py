@@ -6,7 +6,7 @@ import pygame
 from settings import (
     WIDTH, HEIGHT, FPS, TITLE, HIGHSCORE_FILE,
     ENEMY_SPAWN_MS, START_LIVES, SCORE_PER_ENEMY,
-    WHITE, YELLOW, RED, HUD_SHADE, GAME_OVER_SHADE,
+    WHITE, YELLOW, RED, HUD_SHADE, GAME_OVER_SHADE, HUD_HEIGHT,
 )
 from entities import Background, Player, Enemy
 

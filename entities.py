@@ -8,7 +8,7 @@ from settings import (
     ASSET_DIR, WIDTH, HEIGHT,
     PLAYER_FRAME, BULLET_FRAME, ENEMY_FRAMES,
     BACKGROUND_IMAGE, CLOUDS_IMAGE, BACKGROUND_SCALE, BACKGROUND_SPEED, CLOUDS_SPEED,
-    PLAYER_SPEED, BULLET_SPEED, ENEMY_SPEED_MIN, ENEMY_SPEED_MAX,
+    PLAYER_SPEED, BULLET_SPEED, ENEMY_SPEED_MIN, ENEMY_SPEED_MAX, HUD_HEIGHT
 )
 
 _image_cache = {}
@@ -74,7 +74,7 @@ class Player(pygame.sprite.Sprite):
         # 플레이어 그림 전체가 화면의 좌우 경계 안에 있도록 제한한다.
         self.rect.left = max(self.rect.left, 0)
         self.rect.right = min(self.rect.right, WIDTH)
-        self.rect.top = max(self.rect.top, 0)
+        self.rect.top = max(self.rect.top, HUD_HEIGHT)  # HUD 영역 위쪽으로 올라가지 않도록 제한
         self.rect.bottom = min(self.rect.bottom, HEIGHT)
 
     def shoot(self):
