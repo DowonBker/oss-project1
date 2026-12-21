@@ -63,8 +63,8 @@ class Game:
         self.score = 0
         self.lives = START_LIVES
         self.game_over = False
+        self.paused = False
         self.last_shot_ms = 0
-
 
     # ---------------- 입력 ----------------
     def handle_events(self):
@@ -73,17 +73,19 @@ class Game:
                 self.running = False
             elif self.on_title:
                 self.handle_title_event(event)  # 시작 화면 입력은 여기서만 처리
-            elif event.type == SPAWN_ENEMY and not self.game_over:
+            elif event.type == SPAWN_ENEMY and not self.game_over and not self.paused:
                 enemy = Enemy()
                 self.enemies.add(enemy)
                 self.all_sprites.add(enemy)
             elif event.type == pygame.KEYDOWN:
                 if event.key == pygame.K_ESCAPE:
                     self.running = False
-
+                elif event.key == pygame.K_p and not self.game_over:
+                    self.paused = not self.paused  # P: 일시정지 / 해제
                 # TODO(F5): 게임 오버 상태에서 R 키를 누르면 self.reset() 으로 새 판을 시작할 것.
                 elif event.key == pygame.K_r and self.game_over:
                     self.reset()
+
     def handle_title_event(self, event):
         """시작 화면의 입력: SPACE 면 새 판 시작, ESC 면 종료. (적 생성·발사 없음)"""
         if event.type == pygame.KEYDOWN:
@@ -95,8 +97,8 @@ class Game:
 
     # ---------------- 갱신 ----------------
     def update(self):
-        if self.game_over:
-            return  # 게임 오버면 화면(배경 포함)을 멈춤.
+        if self.game_over or self.paused:
+            return  # 게임 오버·일시정지 중에는 화면(배경 포함)을 멈춤.
 
         self.background.update()
         if self.on_title:
@@ -115,8 +117,6 @@ class Game:
                 self.all_sprites.add(bullet)
             self.last_shot_ms = now
 
-
-
         # TODO(F3): 총알과 적이 부딪히면 둘 다 없애고, 맞힌 적 하나당 SCORE_PER_ENEMY 점을 더할 것.
         # 총알과 적의 충돌을 검사하고 충돌한 스프라이트를 제거한다.
         hits = pygame.sprite.groupcollide(
@@ -128,11 +128,13 @@ class Game:
             self.score += len(enemies) * SCORE_PER_ENEMY
 
         # TODO(F4): 적이 플레이어에 닿으면 그 적을 없애고 생명(self.lives)을 1 줄일 것.
-        
         hit_enemies = pygame.sprite.spritecollide(
             self.player, self.enemies, True
         )
-        self.lives -= len(hit_enemies)
+        # 무적 중에 부딪힌 적은 사라지지만 생명은 줄지 않는다.
+        if hit_enemies and not self.player.invincible:
+            self.lives -= 1
+            self.player.start_invincible()
 
         # 화면 아래로 지나간 적은 없앨 것.
         for enemy in list(self.enemies):
@@ -140,10 +142,8 @@ class Game:
                 enemy.kill()
                 # TODO(F4): 적이 아래로 지나갔으니 생명을 1 줄일 것.
                 self.lives -= 1
-                
 
         # TODO(F4): 생명이 0 이하가 되면 self.end_game() 을 실행할 것.
-
         if self.lives <= 0:
             self.end_game()
 
@@ -154,6 +154,7 @@ class Game:
         if self.score > self.high_score:
             self.high_score = self.score
             save_high_score(self.high_score)
+
     # ---------------- 그리기 ----------------
     def draw_text(self, text, font, color, **position):
         """글자를 화면에 그린다. 예: self.draw_text("Hi", self.font, WHITE, center=(240, 320))"""
@@ -171,16 +172,20 @@ class Game:
             self.screen.blit(self.dark_shade, (0, 0))  # 게임 오버 글자가 잘 보이게
         self.screen.blit(self.hud_shade, (0, 0))  # 점수·생명 글자 뒤 어두운 띠
         self.draw_text(f"LIVES: {self.lives}", self.font, WHITE, topright=(WIDTH - 10, 10))
-        # TODO(F3): 화면 왼쪽 위에 현재 점수를 "SCORE: 120" 형태로 표시할 것.  
+        # TODO(F3): 화면 왼쪽 위에 현재 점수를 "SCORE: 120" 형태로 표시할 것.
         self.draw_text(
             f"SCORE: {self.score}",
             self.font,
             WHITE,
             topleft=(10, 10)
         )
-   
+
         if self.game_over:
             self.draw_game_over()
+        if self.paused:
+            self.screen.blit(self.dark_shade, (0, 0))
+            self.draw_text("PAUSED", self.big_font, YELLOW, center=(WIDTH // 2, HEIGHT // 2))
+            self.draw_text("Press P to resume", self.font, WHITE, center=(WIDTH // 2, HEIGHT // 2 + 60))
         pygame.display.flip()
 
     def draw_title(self):
@@ -189,7 +194,7 @@ class Game:
         self.screen.blit(self.dark_shade, (0, 0))
         self.draw_text(TITLE, self.big_font, YELLOW, center=(cx, 150))
         self.screen.blit(self.player.image, self.player.image.get_rect(center=(cx, 270)))
-        controls = ("LEFT / RIGHT : Move", "SPACE : Shoot", "R : Restart", "ESC : Quit")
+        controls = ("LEFT / RIGHT : Move", "SPACE : Shoot", "R : Restart", "P : Pause", "ESC : Quit")
         for i, line in enumerate(controls):
             self.draw_text(line, self.font, WHITE, center=(cx, 370 + i * 34))
         if pygame.time.get_ticks() // 500 % 2 == 0:  # 0.5초마다 깜빡임
@@ -213,10 +218,9 @@ class Game:
             center=(WIDTH // 2, HEIGHT // 2 + 75)
         )
         self.draw_text(
-        "Press R to restart", self.font, WHITE,
-        center=(WIDTH // 2, HEIGHT // 2 + 115)
-      )
-        
+            "Press R to restart", self.font, WHITE,
+            center=(WIDTH // 2, HEIGHT // 2 + 115)
+        )
 
     # ---------------- 게임 루프 ----------------
     def step(self):
