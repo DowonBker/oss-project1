@@ -49,6 +49,8 @@ class Game:
         self.high_score = load_high_score()
         self.running = True
         self.on_title = True  # True 면 시작 화면, SPACE 를 누르면 False 가 되며 게임 시작
+        self.shoot_cooldown_ms = 180
+        self.last_shot_ms = 0
         self.reset()
 
     def reset(self):
@@ -62,6 +64,7 @@ class Game:
         self.lives = START_LIVES
         self.game_over = False
         self.paused = False
+        self.last_shot_ms = 0
 
     # ---------------- 입력 ----------------
     def handle_events(self):
@@ -79,16 +82,10 @@ class Game:
                     self.running = False
                 elif event.key == pygame.K_p and not self.game_over:
                     self.paused = not self.paused  # P: 일시정지 / 해제
-                # TODO(F2): 스페이스 키를 누르면 self.player.shoot() 으로 총알을 만들어
-                #           self.bullets 와 self.all_sprites 두 그룹에 넣을 것. (게임 오버 중에는 쏘지 않게)
-                elif event.key == pygame.K_SPACE and not self.game_over and not self.paused:
-                    bullet = self.player.shoot()
-                    self.bullets.add(bullet)
-                    self.all_sprites.add(bullet)
-
                 # TODO(F5): 게임 오버 상태에서 R 키를 누르면 self.reset() 으로 새 판을 시작할 것.
                 elif event.key == pygame.K_r and self.game_over:
-                      self.reset()
+                    self.reset()
+
     def handle_title_event(self, event):
         """시작 화면의 입력: SPACE 면 새 판 시작, ESC 면 종료. (적 생성·발사 없음)"""
         if event.type == pygame.KEYDOWN:
@@ -101,15 +98,24 @@ class Game:
     # ---------------- 갱신 ----------------
     def update(self):
         if self.game_over or self.paused:
-            return  # 게임 오버면 화면(배경 포함)을 멈춤.
+            return  # 게임 오버·일시정지 중에는 화면(배경 포함)을 멈춤.
 
         self.background.update()
         if self.on_title:
             return  # 시작 화면에서는 배경만 흐름.
 
-        self.player.update(pygame.key.get_pressed())
+        keys = pygame.key.get_pressed()
+        self.player.update(keys)
         self.bullets.update()
         self.enemies.update()
+
+        now = pygame.time.get_ticks()
+        if keys[pygame.K_SPACE] and now - self.last_shot_ms >= self.shoot_cooldown_ms:
+            bullet = self.player.shoot()
+            if bullet is not None:
+                self.bullets.add(bullet)
+                self.all_sprites.add(bullet)
+            self.last_shot_ms = now
 
         # TODO(F3): 총알과 적이 부딪히면 둘 다 없애고, 맞힌 적 하나당 SCORE_PER_ENEMY 점을 더할 것.
         # 총알과 적의 충돌을 검사하고 충돌한 스프라이트를 제거한다.
@@ -122,7 +128,6 @@ class Game:
             self.score += len(enemies) * SCORE_PER_ENEMY
 
         # TODO(F4): 적이 플레이어에 닿으면 그 적을 없애고 생명(self.lives)을 1 줄일 것.
-        
         hit_enemies = pygame.sprite.spritecollide(
             self.player, self.enemies, True
         )
@@ -137,10 +142,8 @@ class Game:
                 enemy.kill()
                 # TODO(F4): 적이 아래로 지나갔으니 생명을 1 줄일 것.
                 self.lives -= 1
-                
 
         # TODO(F4): 생명이 0 이하가 되면 self.end_game() 을 실행할 것.
-
         if self.lives <= 0:
             self.end_game()
 
@@ -151,6 +154,7 @@ class Game:
         if self.score > self.high_score:
             self.high_score = self.score
             save_high_score(self.high_score)
+
     # ---------------- 그리기 ----------------
     def draw_text(self, text, font, color, **position):
         """글자를 화면에 그린다. 예: self.draw_text("Hi", self.font, WHITE, center=(240, 320))"""
@@ -168,14 +172,14 @@ class Game:
             self.screen.blit(self.dark_shade, (0, 0))  # 게임 오버 글자가 잘 보이게
         self.screen.blit(self.hud_shade, (0, 0))  # 점수·생명 글자 뒤 어두운 띠
         self.draw_text(f"LIVES: {self.lives}", self.font, WHITE, topright=(WIDTH - 10, 10))
-        # TODO(F3): 화면 왼쪽 위에 현재 점수를 "SCORE: 120" 형태로 표시할 것.  
+        # TODO(F3): 화면 왼쪽 위에 현재 점수를 "SCORE: 120" 형태로 표시할 것.
         self.draw_text(
             f"SCORE: {self.score}",
             self.font,
             WHITE,
             topleft=(10, 10)
         )
-   
+
         if self.game_over:
             self.draw_game_over()
         if self.paused:
@@ -214,10 +218,9 @@ class Game:
             center=(WIDTH // 2, HEIGHT // 2 + 75)
         )
         self.draw_text(
-        "Press R to restart", self.font, WHITE,
-        center=(WIDTH // 2, HEIGHT // 2 + 115)
-      )
-        
+            "Press R to restart", self.font, WHITE,
+            center=(WIDTH // 2, HEIGHT // 2 + 115)
+        )
 
     # ---------------- 게임 루프 ----------------
     def step(self):
