@@ -4,6 +4,7 @@ import os
 # 화면
 WIDTH = 480
 HEIGHT = 640
+HUD_HEIGHT = 40
 FPS = 60
 TITLE = "Vertical Shooter"
 

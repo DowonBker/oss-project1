@@ -8,7 +8,7 @@ from settings import (
     ASSET_DIR, WIDTH, HEIGHT,
     PLAYER_FRAME, BULLET_FRAME, ENEMY_FRAMES,
     BACKGROUND_IMAGE, CLOUDS_IMAGE, BACKGROUND_SCALE, BACKGROUND_SPEED, CLOUDS_SPEED,
-    PLAYER_SPEED, BULLET_SPEED, ENEMY_SPEED_MIN, ENEMY_SPEED_MAX,
+    PLAYER_SPEED, BULLET_SPEED, ENEMY_SPEED_MIN, ENEMY_SPEED_MAX, HUD_HEIGHT,
     FPS, INVINCIBLE_MS, BLINK_MS,
 )
 
@@ -75,14 +75,20 @@ class Player(pygame.sprite.Sprite):
 
     def update(self, keys):
         """매 프레임 한 번 불린다. keys 는 pygame.key.get_pressed() 의 결과."""
-        if keys[pygame.K_LEFT]:
+        if keys[pygame.K_LEFT] or keys[pygame.K_a]:
             self.rect.x -= PLAYER_SPEED
-        if keys[pygame.K_RIGHT]:
+        if keys[pygame.K_RIGHT] or keys[pygame.K_d]:
             self.rect.x += PLAYER_SPEED
+        if keys[pygame.K_UP] or keys[pygame.K_w]:
+            self.rect.y -= PLAYER_SPEED
+        if keys[pygame.K_DOWN] or keys[pygame.K_s]:
+            self.rect.y += PLAYER_SPEED
 
         # 플레이어 그림 전체가 화면의 좌우 경계 안에 있도록 제한한다.
         self.rect.left = max(self.rect.left, 0)
         self.rect.right = min(self.rect.right, WIDTH)
+        self.rect.top = max(self.rect.top, HUD_HEIGHT)  # HUD 영역 위쪽으로 올라가지 않도록 제한
+        self.rect.bottom = min(self.rect.bottom, HEIGHT)
 
         # 무적 중에는 BLINK_MS 마다 그림과 빈 그림을 번갈아 보여 깜빡이게 한다.
         if self.invincible:
